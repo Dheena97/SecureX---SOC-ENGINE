@@ -1,0 +1,1700 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="SOC Engine by Dheena — Create, investigate, analyze and report security incidents.">
+  <title>SOC Engine | Security Operations Center by Dheena</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://unpkg.com/topojson-client@3"></script>
+</head>
+
+<body>
+  <div class="app-container">
+
+    <!-- ===== SIDEBAR ===== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header"
+        style="flex-direction:column;align-items:center;text-align:center;gap:6px;padding:18px 12px">
+        <img src="logo.png" alt="SOC Engine"
+          style="width:72px;height:72px;object-fit:contain;border-radius:14px;filter:drop-shadow(0 0 14px rgba(56,189,248,0.5))">
+        <div class="sidebar-brand" style="gap:2px;text-align:center">
+          <h1 style="font-size:1.1rem;letter-spacing:2px;font-weight:900;margin:0"><span
+              style="color:#f1f5f9">SOC</span> <span style="color:#38bdf8">ENGINE</span></h1>
+          <span style="font-size:0.65rem;color:var(--text-muted);letter-spacing:1px;text-transform:uppercase">by
+            Dheena</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Main</div>
+        <div class="nav-item active" data-page="dashboard" onclick="navigateTo('dashboard')">
+          <span class="icon">📊</span>
+          <span>Dashboard</span>
+        </div>
+
+        <div class="nav-item" data-page="usecases" onclick="navigateTo('usecases')">
+          <span class="icon">📋</span>
+          <span>Use Cases</span>
+          <span class="nav-badge">50+</span>
+        </div>
+        <div class="nav-item" data-page="timezone" onclick="navigateTo('timezone')">
+          <span class="icon">🌍</span>
+          <span>Time Zones</span>
+        </div>
+
+        <div class="nav-section-label">Advanced</div>
+        <div class="nav-item" data-page="graphbuilder" onclick="navigateTo('graphbuilder')">
+          <span class="icon">🔗</span>
+          <span>Incident Graph</span>
+        </div>
+        <div class="nav-item" data-page="investigation" onclick="navigateTo('investigation')">
+          <span class="icon">🔍</span>
+          <span>Investigation</span>
+          <span class="nav-badge" style="background:rgba(251,191,36,0.2);color:#fbbf24">TP/FP</span>
+        </div>
+        <div class="nav-item" data-page="reportmaker" onclick="navigateTo('reportmaker')">
+          <span class="icon">📝</span>
+          <span>Report Maker</span>
+          <span class="nav-badge" style="background:rgba(56,189,248,0.2);color:#38bdf8">AI</span>
+        </div>
+        <div class="nav-item" data-page="osint" onclick="navigateTo('osint')">
+          <span class="icon">🔎</span>
+          <span>OSINT Tools</span>
+          <span class="nav-badge" style="background:rgba(34,197,94,0.2);color:#22c55e">12</span>
+        </div>
+        <div class="nav-item" data-page="analytics" onclick="navigateTo('analytics')">
+          <span class="icon">📊</span>
+          <span>Analytics</span>
+          <span class="nav-badge" style="background:rgba(167,139,250,0.2);color:#a78bfa">BI</span>
+        </div>
+
+
+        <div class="nav-section-label">System</div>
+        <div class="nav-item" data-page="settings" onclick="navigateTo('settings')">
+          <span class="icon">⚡</span>
+          <span>Settings</span>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-info">
+          <div class="user-avatar">SA</div>
+          <div class="user-details">
+            <span class="name">SOC Analyst</span>
+            <span class="role">Administrator</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="main-content">
+
+      <!-- Top Header -->
+      <header class="top-header">
+        <div class="header-left">
+          <div>
+            <h2 id="page-title">Dashboard</h2>
+            <div class="page-subtitle" id="page-subtitle">Detection algorithm overview & analytics</div>
+          </div>
+        </div>
+        <div class="header-search">
+          <span class="search-icon">🔍</span>
+          <input type="text" placeholder="Search algorithms, use cases..." id="global-search"
+            oninput="handleGlobalSearch(this.value)">
+        </div>
+        <div class="header-right">
+          <button class="header-btn" title="Export PDF" onclick="exportCurrentPagePDF()">📄</button>
+          <button class="header-btn" title="Export All" onclick="exportAllAlgorithms()">📥</button>
+          <button class="header-btn" title="Import" onclick="document.getElementById('import-file').click()">📤</button>
+          <input type="file" id="import-file" accept=".json" style="display:none" onchange="importAlgorithms(event)">
+          <button class="header-btn" title="Notifications">
+            🔔
+            <span class="badge-dot"></span>
+          </button>
+        </div>
+      </header>
+
+      <div class="page-content" id="page-content">
+
+        <!-- ===== DASHBOARD PAGE ===== -->
+        <section class="page-section active" id="page-dashboard">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon purple">⚙️</div>
+              <div class="stat-info">
+                <div class="label">Total Algorithms</div>
+                <div class="value" id="stat-total">0</div>
+                <div class="change up">↑ Ready to configure</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon green">✅</div>
+              <div class="stat-info">
+                <div class="label">Active</div>
+                <div class="value" id="stat-active">0</div>
+                <div class="change up"><span class="live-dot"></span> Live monitoring</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon amber">⚠️</div>
+              <div class="stat-info">
+                <div class="label">Triggers (24h)</div>
+                <div class="value" id="stat-triggers">0</div>
+                <div class="change">Simulated count</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon rose">🎯</div>
+              <div class="stat-info">
+                <div class="label">Use Cases</div>
+                <div class="value">30+</div>
+                <div class="change up">Templates available</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts Row -->
+          <div class="chart-row">
+            <div class="glass-card">
+              <div class="card-header">
+                <h3>📈 Algorithm Triggers — Last 7 Days</h3>
+              </div>
+              <div class="card-body">
+                <div class="mini-chart" id="triggers-chart">
+                  <!-- Generated by JS -->
+                </div>
+              </div>
+            </div>
+            <div class="glass-card">
+              <div class="card-header">
+                <h3>🎯 Severity Distribution</h3>
+              </div>
+              <div class="card-body text-center">
+                <div class="donut-chart" id="severity-donut">
+                  <!-- Generated by JS -->
+                </div>
+                <div class="donut-center">
+                  <div class="donut-value" id="donut-total">0</div>
+                  <div class="donut-label">Total</div>
+                </div>
+                <div class="legend" id="severity-legend"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Algorithms -->
+          <div class="glass-card">
+            <div class="card-header">
+              <h3>📋 Recent Algorithms</h3>
+              <button class="btn btn-primary btn-sm" onclick="navigateTo('algorithms')">View All →</button>
+            </div>
+            <div class="card-body">
+              <div class="algo-table-wrap">
+                <table class="algo-table">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Category</th>
+                      <th>Severity</th>
+                      <th>Status</th>
+                      <th>Created</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recent-algo-table">
+                    <tr>
+                      <td colspan="5" class="text-center text-muted" style="padding: 40px">No algorithms created yet. Go
+                        to <a href="#" onclick="navigateTo('algorithms')">Algorithms</a> to get started.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== ALGORITHMS PAGE ===== -->
+        <section class="page-section" id="page-algorithms">
+          <div class="filter-bar">
+            <div class="search-box">
+              <span class="icon">🔍</span>
+              <input type="text" placeholder="Search algorithms..." id="algo-search" oninput="filterAlgorithms()">
+            </div>
+            <select class="filter-select" id="filter-category" onchange="filterAlgorithms()">
+              <option value="">All Categories</option>
+              <option value="Malware">Malware</option>
+              <option value="Phishing">Phishing</option>
+              <option value="DDoS">DDoS</option>
+              <option value="Brute Force">Brute Force</option>
+              <option value="Insider Threat">Insider Threat</option>
+              <option value="Data Exfiltration">Data Exfiltration</option>
+              <option value="Ransomware">Ransomware</option>
+              <option value="Lateral Movement">Lateral Movement</option>
+              <option value="Privilege Escalation">Privilege Escalation</option>
+              <option value="C2 Communication">C2 Communication</option>
+              <option value="Web Attack">Web Attack</option>
+              <option value="Cloud Security">Cloud Security</option>
+              <option value="IAM">IAM</option>
+              <option value="Network Anomaly">Network Anomaly</option>
+              <option value="Endpoint">Endpoint</option>
+              <option value="Email Security">Email Security</option>
+              <option value="Custom">Custom</option>
+            </select>
+            <select class="filter-select" id="filter-severity" onchange="filterAlgorithms()">
+              <option value="">All Severities</option>
+              <option value="critical">Critical</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
+              <option value="info">Info</option>
+            </select>
+            <select class="filter-select" id="filter-status" onchange="filterAlgorithms()">
+              <option value="">All Status</option>
+              <option value="true">Active</option>
+              <option value="false">Inactive</option>
+            </select>
+            <button class="btn btn-primary" onclick="openAlgorithmModal()">
+              ➕ New Algorithm
+            </button>
+          </div>
+
+          <div class="glass-card">
+            <div class="card-body" style="padding: 0">
+              <div class="algo-table-wrap">
+                <table class="algo-table" id="algo-full-table">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Category</th>
+                      <th>Severity</th>
+                      <th>Data Source</th>
+                      <th>MITRE</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="algo-table-body">
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== USE CASES PAGE ===== -->
+        <section class="page-section" id="page-usecases">
+          <div class="filter-bar">
+            <div class="search-box">
+              <span class="icon">🔍</span>
+              <input type="text" placeholder="Search use cases..." id="usecase-search" oninput="filterUseCases()">
+            </div>
+            <select class="filter-select" id="usecase-category-filter" onchange="filterUseCases()">
+              <option value="">All Categories</option>
+              <option value="Malware">Malware</option>
+              <option value="Phishing">Phishing</option>
+              <option value="DDoS">DDoS</option>
+              <option value="Brute Force">Brute Force</option>
+              <option value="Insider Threat">Insider Threat</option>
+              <option value="Data Exfiltration">Data Exfiltration</option>
+              <option value="Ransomware">Ransomware</option>
+              <option value="Lateral Movement">Lateral Movement</option>
+              <option value="Privilege Escalation">Privilege Escalation</option>
+              <option value="C2 Communication">C2 Communication</option>
+              <option value="Web Attack">Web Attack</option>
+              <option value="Cloud Security">Cloud Security</option>
+              <option value="IAM">IAM</option>
+              <option value="Network Anomaly">Network Anomaly</option>
+              <option value="Endpoint">Endpoint</option>
+              <option value="Email Security">Email Security</option>
+            </select>
+          </div>
+          <div class="usecase-grid" id="usecase-grid">
+            <!-- Generated by JS -->
+          </div>
+        </section>
+
+        <!-- ===== DATA SOURCES PAGE ===== -->
+        <section class="page-section" id="page-datasources">
+          <div class="filter-bar">
+            <button class="btn btn-primary" onclick="openDataSourceModal()">➕ Add Data Source</button>
+          </div>
+          <div class="datasource-grid" id="datasource-grid">
+            <!-- Generated by JS -->
+          </div>
+        </section>
+
+        <!-- ===== TESTING LAB PAGE ===== -->
+        <section class="page-section" id="page-testing">
+          <div class="test-panel">
+            <div class="test-input-area">
+              <h3 style="margin-bottom: var(--space-lg); font-size: 1rem;">🧪 Algorithm Tester</h3>
+              <div class="form-group">
+                <label class="form-label">Select Algorithm</label>
+                <select class="form-select" id="test-algo-select">
+                  <option value="">— Select an algorithm —</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Sample Log Data (JSON array)</label>
+                <textarea class="form-textarea" id="test-log-data" rows="12" placeholder='[
+  {"src_ip": "10.0.0.5", "dst_ip": "192.168.1.1", "event_type": "login_failure", "count": 15, "user": "admin", "timestamp": "2026-03-01T10:00:00Z"},
+  {"src_ip": "10.0.0.8", "dst_ip": "8.8.8.8", "event_type": "dns_query", "domain": "evil.com", "timestamp": "2026-03-01T10:05:00Z"}
+]'></textarea>
+              </div>
+              <button class="btn btn-primary w-full" onclick="runAlgorithmTest()">▶ Run Test</button>
+            </div>
+            <div class="test-results-area">
+              <div class="test-results-header">
+                <h3 style="font-size: 1rem;">📊 Test Results</h3>
+                <span class="badge badge-info" id="test-status">Waiting</span>
+              </div>
+              <div class="result-stats">
+                <div class="result-stat">
+                  <div class="number" id="test-total" style="color: var(--accent-cyan)">0</div>
+                  <div class="label">Total Events</div>
+                </div>
+                <div class="result-stat">
+                  <div class="number" id="test-matches" style="color: var(--accent-emerald)">0</div>
+                  <div class="label">Matches</div>
+                </div>
+                <div class="result-stat">
+                  <div class="number" id="test-rate" style="color: var(--accent-amber)">0%</div>
+                  <div class="label">Match Rate</div>
+                </div>
+              </div>
+              <div class="result-log" id="test-result-log">
+                <div class="log-line no-match">Run a test to see results...</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== MITRE ATT&CK PAGE ===== -->
+        <section class="page-section" id="page-mitre">
+          <div class="glass-card mb-lg">
+            <div class="card-header">
+              <h3>🎯 MITRE ATT&CK Framework — Tactic Coverage</h3>
+            </div>
+            <div class="card-body">
+              <p class="text-sm text-muted mb-lg">Algorithms mapped to MITRE ATT&CK tactics and techniques. Click a
+                tactic to see mapped algorithms.</p>
+              <div class="mitre-grid" id="mitre-tactics-grid">
+                <!-- Generated by JS -->
+              </div>
+            </div>
+          </div>
+          <div class="glass-card">
+            <div class="card-header">
+              <h3>📋 Mapped Algorithms</h3>
+            </div>
+            <div class="card-body">
+              <div id="mitre-algo-list">
+                <div class="empty-state">
+                  <div class="empty-icon">🎯</div>
+                  <h4>Select a tactic above</h4>
+                  <p>Click a MITRE ATT&CK tactic to see algorithms mapped to it.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== INCIDENT GRAPH PAGE ===== -->
+        <section class="page-section" id="page-graphbuilder">
+          <div class="incident-graph-container">
+
+            <!-- Entity Palette Sidebar -->
+            <div class="ig-palette">
+              <h4 class="ig-palette-title">🧩 Entity Palette</h4>
+              <p class="text-sm text-muted" style="padding: 0 12px 8px; line-height:1.5">Drag entities onto the graph or
+                click to add</p>
+
+              <div class="ig-palette-section">
+                <div class="ig-palette-label">ENTITIES</div>
+                <div class="ig-palette-item" draggable="true" data-entity="user" onclick="addIncidentNode('user')">
+                  <div class="ig-palette-icon" style="background: rgba(239,68,68,0.15); color: #ef4444">👤</div>
+                  <span>User Account</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="host" onclick="addIncidentNode('host')">
+                  <div class="ig-palette-icon" style="background: rgba(99,102,241,0.15); color: #6366f1">🖥️</div>
+                  <span>Host / Endpoint</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="ip" onclick="addIncidentNode('ip')">
+                  <div class="ig-palette-icon" style="background: rgba(245,158,11,0.15); color: #f59e0b">🌐</div>
+                  <span>IP Address</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="file" onclick="addIncidentNode('file')">
+                  <div class="ig-palette-icon" style="background: rgba(34,211,238,0.15); color: #22d3ee">📄</div>
+                  <span>File / Document</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="process"
+                  onclick="addIncidentNode('process')">
+                  <div class="ig-palette-icon" style="background: rgba(167,139,250,0.15); color: #a78bfa">⚙️</div>
+                  <span>Process</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="registry"
+                  onclick="addIncidentNode('registry')">
+                  <div class="ig-palette-icon" style="background: rgba(100,116,139,0.15); color: #94a3b8">📋</div>
+                  <span>Registry / Config</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="mailbox"
+                  onclick="addIncidentNode('mailbox')">
+                  <div class="ig-palette-icon" style="background: rgba(236,72,153,0.15); color: #ec4899">📧</div>
+                  <span>Mailbox</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="domain" onclick="addIncidentNode('domain')">
+                  <div class="ig-palette-icon" style="background: rgba(251,146,60,0.15); color: #fb923c">🔗</div>
+                  <span>Domain / URL</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="cloud" onclick="addIncidentNode('cloud')">
+                  <div class="ig-palette-icon" style="background: rgba(56,189,248,0.15); color: #38bdf8">☁️</div>
+                  <span>Cloud Resource</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="database"
+                  onclick="addIncidentNode('database')">
+                  <div class="ig-palette-icon" style="background: rgba(129,140,248,0.15); color: #818cf8">🗄️</div>
+                  <span>Database</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="certificate"
+                  onclick="addIncidentNode('certificate')">
+                  <div class="ig-palette-icon" style="background: rgba(52,211,153,0.15); color: #34d399">🔐</div>
+                  <span>Certificate / Key</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="container"
+                  onclick="addIncidentNode('container')">
+                  <div class="ig-palette-icon" style="background: rgba(96,165,250,0.15); color: #60a5fa">📦</div>
+                  <span>Container / Pod</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="firewall"
+                  onclick="addIncidentNode('firewall')">
+                  <div class="ig-palette-icon" style="background: rgba(244,114,182,0.15); color: #f472b6">🧱</div>
+                  <span>Firewall / WAF</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="serviceaccount"
+                  onclick="addIncidentNode('serviceaccount')">
+                  <div class="ig-palette-icon" style="background: rgba(251,191,36,0.15); color: #fbbf24">🤖</div>
+                  <span>Service Account</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="network"
+                  onclick="addIncidentNode('network')">
+                  <div class="ig-palette-icon" style="background: rgba(74,222,128,0.15); color: #4ade80">🔀</div>
+                  <span>Network Segment</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="usb" onclick="addIncidentNode('usb')">
+                  <div class="ig-palette-icon" style="background: rgba(248,113,113,0.15); color: #f87171">💾</div>
+                  <span>USB / Removable</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="hash" onclick="addIncidentNode('hash')">
+                  <div class="ig-palette-icon" style="background: rgba(156,163,175,0.15); color: #9ca3af">#️⃣</div>
+                  <span>Hash / IOC</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="geolocation"
+                  onclick="addIncidentNode('geolocation')">
+                  <div class="ig-palette-icon" style="background: rgba(45,212,191,0.15); color: #2dd4bf">📍</div>
+                  <span>Geolocation</span>
+                </div>
+              </div>
+
+              <div class="ig-palette-section">
+                <div class="ig-palette-label">DETECTION</div>
+                <div class="ig-palette-item" draggable="true" data-entity="algorithm"
+                  onclick="addIncidentNode('algorithm')">
+                  <div class="ig-palette-icon" style="background: rgba(34,197,94,0.15); color: #22c55e">🛡️</div>
+                  <span>Algorithm</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="alert" onclick="addIncidentNode('alert')">
+                  <div class="ig-palette-icon" style="background: rgba(239,68,68,0.15); color: #ef4444">🔔</div>
+                  <span>Alert</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="incident"
+                  onclick="addIncidentNode('incident')">
+                  <div class="ig-palette-icon" style="background: rgba(245,158,11,0.15); color: #f59e0b">⚠️</div>
+                  <span>Incident</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="sigma" onclick="addIncidentNode('sigma')">
+                  <div class="ig-palette-icon" style="background: rgba(168,85,247,0.15); color: #a855f7">Σ</div>
+                  <span>Sigma Rule</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="yara" onclick="addIncidentNode('yara')">
+                  <div class="ig-palette-icon" style="background: rgba(234,179,8,0.15); color: #eab308">🧬</div>
+                  <span>YARA Rule</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="correlation"
+                  onclick="addIncidentNode('correlation')">
+                  <div class="ig-palette-icon" style="background: rgba(14,165,233,0.15); color: #0ea5e9">🔄</div>
+                  <span>Correlation Rule</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="threatintel"
+                  onclick="addIncidentNode('threatintel')">
+                  <div class="ig-palette-icon" style="background: rgba(239,68,68,0.15); color: #dc2626">🔴</div>
+                  <span>Threat Intel Match</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="anomaly"
+                  onclick="addIncidentNode('anomaly')">
+                  <div class="ig-palette-icon" style="background: rgba(249,115,22,0.15); color: #f97316">📈</div>
+                  <span>Anomaly</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="baseline"
+                  onclick="addIncidentNode('baseline')">
+                  <div class="ig-palette-icon" style="background: rgba(20,184,166,0.15); color: #14b8a6">📊</div>
+                  <span>Baseline</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="playbook"
+                  onclick="addIncidentNode('playbook')">
+                  <div class="ig-palette-icon" style="background: rgba(139,92,246,0.15); color: #8b5cf6">📖</div>
+                  <span>Playbook / SOP</span>
+                </div>
+              </div>
+
+              <div class="ig-palette-section">
+                <div class="ig-palette-label">RESPONSE ACTIONS</div>
+                <div class="ig-palette-item" draggable="true" data-entity="blockip"
+                  onclick="addIncidentNode('blockip')">
+                  <div class="ig-palette-icon" style="background: rgba(239,68,68,0.15); color: #ef4444">🚫</div>
+                  <span>Block IP</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="isolate"
+                  onclick="addIncidentNode('isolate')">
+                  <div class="ig-palette-icon" style="background: rgba(251,146,60,0.15); color: #fb923c">🔒</div>
+                  <span>Isolate Host</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="quarantine"
+                  onclick="addIncidentNode('quarantine')">
+                  <div class="ig-palette-icon" style="background: rgba(245,158,11,0.15); color: #f59e0b">🧹</div>
+                  <span>Quarantine File</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="escalate"
+                  onclick="addIncidentNode('escalate')">
+                  <div class="ig-palette-icon" style="background: rgba(168,85,247,0.15); color: #a855f7">📤</div>
+                  <span>Escalate</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="notify" onclick="addIncidentNode('notify')">
+                  <div class="ig-palette-icon" style="background: rgba(34,197,94,0.15); color: #22c55e">📢</div>
+                  <span>Notify / Alert</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="enrich" onclick="addIncidentNode('enrich')">
+                  <div class="ig-palette-icon" style="background: rgba(34,211,238,0.15); color: #22d3ee">🔍</div>
+                  <span>Enrich Data</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="disableaccount"
+                  onclick="addIncidentNode('disableaccount')">
+                  <div class="ig-palette-icon" style="background: rgba(248,113,113,0.15); color: #f87171">🚷</div>
+                  <span>Disable Account</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="resetcreds"
+                  onclick="addIncidentNode('resetcreds')">
+                  <div class="ig-palette-icon" style="background: rgba(251,191,36,0.15); color: #fbbf24">🔑</div>
+                  <span>Reset Credentials</span>
+                </div>
+                <div class="ig-palette-item" draggable="true" data-entity="createticket"
+                  onclick="addIncidentNode('createticket')">
+                  <div class="ig-palette-icon" style="background: rgba(99,102,241,0.15); color: #6366f1">🎫</div>
+                  <span>Create Ticket</span>
+                </div>
+              </div>
+
+              <div class="ig-palette-section">
+                <div class="ig-palette-label">TOOLS</div>
+                <button class="btn btn-sm btn-secondary w-full" onclick="plugAlgorithm()" style="margin: 4px 0">🔌 Plug
+                  Algorithm</button>
+                <button class="btn btn-sm btn-secondary w-full" onclick="selectInsertGraphNode()"
+                  style="margin: 4px 0">📌 Select & Insert</button>
+                <button class="btn btn-sm btn-danger w-full" onclick="selectRemoveGraphNode()" style="margin: 4px 0">🗑️
+                  Select & Remove</button>
+                <button class="btn btn-sm btn-secondary w-full" onclick="autoLayoutGraph()" style="margin: 4px 0">🔄
+                  Auto Layout</button>
+                <button class="btn btn-sm btn-secondary w-full" onclick="clearGraph()" style="margin: 4px 0">🧹 Clear
+                  All</button>
+                <button class="btn btn-sm btn-primary w-full" onclick="exportGraphPDF()" style="margin: 4px 0">📄 Export
+                  PDF</button>
+              </div>
+            </div>
+
+            <!-- Incident Graph Canvas -->
+            <div class="ig-canvas-area">
+              <!-- Properties Panel (top) -->
+              <div class="ig-properties" id="ig-properties">
+                <h4>📋 Entity Properties</h4>
+                <div id="ig-props-content"><span class="text-muted text-sm">Click a node to view and edit
+                    properties.</span></div>
+              </div>
+
+              <div class="ig-canvas-wrapper" id="ig-canvas-wrapper" ondragover="event.preventDefault()"
+                ondrop="handleCanvasDrop(event)">
+                <svg class="ig-svg" id="ig-svg"></svg>
+                <div class="ig-canvas" id="ig-canvas"></div>
+                <div class="ig-empty" id="ig-empty">
+                  <div style="font-size: 3rem; margin-bottom: 16px; opacity: 0.3">🔗</div>
+                  <h4>Incident Graph</h4>
+                  <p>Drag entities from the palette or click to add.<br>Left-click a node to select, click another to
+                    connect. Press <kbd>Del</kbd> to remove.</p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ===== ALERT PLUGINS PAGE ===== -->
+        <section class="page-section" id="page-plugins">
+          <div class="plugins-layout">
+            <!-- Plugin Library -->
+            <div class="plugins-library">
+              <div class="filter-bar">
+                <div class="search-box">
+                  <span class="icon">🔍</span>
+                  <input type="text" placeholder="Search plugins..." id="plugin-search" oninput="filterPlugins()">
+                </div>
+                <select class="filter-select" id="plugin-category-filter" onchange="filterPlugins()">
+                  <option value="">All Categories</option>
+                  <option value="Detection">Detection</option>
+                  <option value="Enrichment">Enrichment</option>
+                  <option value="Response">Response</option>
+                  <option value="Notification">Notification</option>
+                  <option value="Integration">Integration</option>
+                  <option value="Analytics">Analytics</option>
+                  <option value="Threat Intel">Threat Intel</option>
+                  <option value="Compliance">Compliance</option>
+                </select>
+                <button class="btn btn-sm btn-primary" onclick="exportPluginsPDF()">📄 Export PDF</button>
+              </div>
+              <div class="plugins-grid" id="plugins-grid">
+                <!-- Generated by JS -->
+              </div>
+            </div>
+
+            <!-- Active Workspace -->
+            <div class="plugins-workspace">
+              <div class="workspace-header">
+                <h4>🧩 Active Plugins Workspace</h4>
+                <span class="badge badge-active" id="active-plugin-count">0 active</span>
+              </div>
+              <div class="workspace-plugins" id="workspace-plugins">
+                <div class="empty-state" style="padding: 24px">
+                  <div class="empty-icon" style="font-size: 2rem">🧩</div>
+                  <h4 style="font-size: 0.9rem">No active plugins</h4>
+                  <p style="font-size: 0.75rem">Click "Select & Insert" on a plugin to add it here.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== ALGORITHM WRITER PAGE ===== -->
+        <section class="page-section" id="page-algowriter">
+          <div class="writer-layout">
+            <!-- Editor -->
+            <div class="writer-editor-panel">
+              <div class="writer-toolbar">
+                <div class="writer-toolbar-left">
+                  <select class="filter-select" id="writer-lang" onchange="loadWriterTemplate()">
+                    <option value="sigma">Sigma (YAML)</option>
+                    <option value="yara">YARA</option>
+                    <option value="kql">KQL (Kusto)</option>
+                    <option value="spl">SPL (Splunk)</option>
+                    <option value="lucene">Lucene / EQL</option>
+                    <option value="python">Python</option>
+                  </select>
+                  <button class="btn btn-sm btn-secondary" onclick="loadWriterTemplate()">📝 Load Template</button>
+                  <button class="btn btn-sm btn-secondary" onclick="clearWriter()">🧹 Clear</button>
+                </div>
+                <div class="writer-toolbar-right">
+                  <button class="btn btn-sm btn-secondary" onclick="copyWriterCode()">📋 Copy</button>
+                  <button class="btn btn-sm btn-secondary" onclick="downloadWriterCode()">📥 Download</button>
+                  <button class="btn btn-sm btn-primary" onclick="exportWriterPDF()">📄 Export PDF</button>
+                  <button class="btn btn-sm btn-success" onclick="saveWriterAlgorithm()">💾 Save as Algorithm</button>
+                </div>
+              </div>
+              <div class="writer-editor-wrap">
+                <div class="writer-line-numbers" id="writer-line-numbers">1</div>
+                <textarea class="writer-editor" id="writer-editor" spellcheck="false"
+                  oninput="updateWriterPreview(); updateLineNumbers();" onscroll="syncScroll(this)"
+                  onkeydown="handleWriterTab(event)" placeholder="Write your detection algorithm here..."></textarea>
+              </div>
+            </div>
+
+            <!-- Preview & Info -->
+            <div class="writer-preview-panel">
+              <div class="writer-preview-tabs">
+                <button class="tab active" onclick="switchWriterTab(this, 'writer-preview')">Preview</button>
+                <button class="tab" onclick="switchWriterTab(this, 'writer-reference')">Reference</button>
+                <button class="tab" onclick="switchWriterTab(this, 'writer-saved')">Saved Scripts</button>
+              </div>
+
+              <div class="writer-tab-content active" id="writer-preview">
+                <h4 style="margin-bottom: 12px; font-size: 0.9rem; color: var(--text-secondary);">📋 Formatted Preview
+                </h4>
+                <pre class="code-block" id="writer-preview-code" style="min-height: 200px; max-height: none;"></pre>
+              </div>
+
+              <div class="writer-tab-content" id="writer-reference" style="display: none;">
+                <h4 style="margin-bottom: 12px; font-size: 0.9rem; color: var(--text-secondary);">📖 Quick Reference
+                </h4>
+                <div id="writer-ref-content" class="writer-reference-content"></div>
+              </div>
+
+              <div class="writer-tab-content" id="writer-saved" style="display: none;">
+                <h4 style="margin-bottom: 12px; font-size: 0.9rem; color: var(--text-secondary);">💾 Saved Scripts</h4>
+                <div id="writer-saved-list" class="writer-saved-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== SETTINGS PAGE — AI INTEGRATION ONLY ===== -->
+        <section class="page-section" id="page-settings">
+          <div style="max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:var(--space-lg)">
+
+            <!-- Provider Card -->
+            <div class="glass-card">
+              <div class="card-header">
+                <h3>🤖 AI Provider Configuration</h3>
+                <span class="badge badge-info" style="font-size:0.7rem">Stored locally — never sent to any server</span>
+              </div>
+              <div class="card-body" style="display:flex;flex-direction:column;gap:var(--space-lg)">
+
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-lg)">
+                  <div class="form-group" style="margin:0">
+                    <label class="form-label">AI Provider</label>
+                    <select class="form-select" id="ai-provider-select" onchange="onProviderChange()">
+                      <option value="openai">🟢 OpenAI (GPT-4, GPT-4o)</option>
+                      <option value="gemini">🔵 Google Gemini</option>
+                      <option value="anthropic">🟣 Anthropic Claude</option>
+                      <option value="mistral">🟡 Mistral AI</option>
+                      <option value="groq">⚡ Groq (Ultra-fast)</option>
+                      <option value="cohere">🔴 Cohere Command</option>
+                      <option value="ollama">🦙 Ollama (Local)</option>
+                    </select>
+                  </div>
+                  <div class="form-group" style="margin:0">
+                    <label class="form-label">Model</label>
+                    <select class="form-select" id="ai-model-select" onchange="saveAISettings()">
+                      <option value="gpt-4o">GPT-4o (Recommended)</option>
+                      <option value="gpt-4-turbo">GPT-4 Turbo</option>
+                      <option value="gpt-4">GPT-4</option>
+                      <option value="gpt-3.5-turbo">GPT-3.5 Turbo (Fast)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-group" style="margin:0">
+                  <label class="form-label">API Key <span class="text-muted"
+                      style="font-weight:400;font-size:0.75rem">(required for all providers except
+                      Ollama)</span></label>
+                  <div style="display:flex;gap:8px">
+                    <input type="password" class="form-input" id="ai-api-key" placeholder="Paste your API key here..."
+                      style="flex:1" oninput="saveAISettings()">
+                    <button class="btn btn-secondary" onclick="toggleAPIKeyVisibility()"
+                      title="Show/Hide Key">👁️</button>
+                    <button class="btn btn-primary" onclick="testAIConnection()" id="ai-test-btn">� Test</button>
+                  </div>
+                  <div id="ai-connection-status" class="text-sm" style="margin-top:8px;min-height:20px"></div>
+                </div>
+
+                <div class="form-group" style="margin:0" id="ollama-url-group" style="display:none">
+                  <label class="form-label">Ollama Base URL <span class="text-muted">(default:
+                      http://localhost:11434)</span></label>
+                  <input type="text" class="form-input" id="ollama-base-url" placeholder="http://localhost:11434"
+                    value="http://localhost:11434" oninput="saveAISettings()">
+                </div>
+
+              </div>
+            </div>
+
+            <!-- Quick Links -->
+            <div class="glass-card">
+              <div class="card-header">
+                <h3>🔑 Get API Keys</h3>
+              </div>
+              <div class="card-body">
+                <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+                  <a href="https://platform.openai.com/api-keys" target="_blank" class="btn btn-secondary"
+                    style="text-decoration:none;text-align:center">🟢 OpenAI</a>
+                  <a href="https://aistudio.google.com/app/apikey" target="_blank" class="btn btn-secondary"
+                    style="text-decoration:none;text-align:center">🔵 Gemini</a>
+                  <a href="https://console.anthropic.com/" target="_blank" class="btn btn-secondary"
+                    style="text-decoration:none;text-align:center">🟣 Claude</a>
+                  <a href="https://console.mistral.ai/" target="_blank" class="btn btn-secondary"
+                    style="text-decoration:none;text-align:center">🟡 Mistral</a>
+                  <a href="https://console.groq.com/keys" target="_blank" class="btn btn-secondary"
+                    style="text-decoration:none;text-align:center">⚡ Groq</a>
+                  <a href="https://dashboard.cohere.com/api-keys" target="_blank" class="btn btn-secondary"
+                    style="text-decoration:none;text-align:center">� Cohere</a>
+                  style="text-decoration:none;text-align:center"> Cohere</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- OSINT API Keys -->
+          <div class="glass-card">
+            <div class="card-header">
+              <h3>🔎 OSINT Tool Configuration</h3>
+              <span class="badge badge-info" style="font-size:0.7rem">Stored locally — never sent to any server</span>
+            </div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:var(--space-lg)">
+
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-lg)">
+                <div class="form-group" style="margin:0">
+                  <label class="form-label">OSINT Tool</label>
+                  <select class="form-select" id="osint-tool-select" onchange="onOsintToolChange()">
+                    <optgroup label="🌐 IP & Network">
+                      <option value="abuseipdb">🚨 AbuseIPDB — IP abuse reports</option>
+                      <option value="virustotal">🦠 VirusTotal — File & URL scanning</option>
+                      <option value="shodan">🌐 Shodan — Device/port scanning</option>
+                      <option value="greynoise">⚡ GreyNoise — Internet scanner intel</option>
+                      <option value="ipinfo">📍 IPInfo — IP geolocation & ASN</option>
+                    </optgroup>
+                    <optgroup label="🕵️ Threat Intelligence">
+                      <option value="otx">🔴 OTX AlienVault — Threat sharing</option>
+                      <option value="threatfox">🦊 ThreatFox — IOC database (free)</option>
+                      <option value="urlhaus">🔗 URLhaus — Malicious URLs (free)</option>
+                      <option value="malwarebazaar">🧬 MalwareBazaar — Malware samples (free)</option>
+                    </optgroup>
+                    <optgroup label="🔍 Domain & User">
+                      <option value="securitytrails">🏷️ SecurityTrails — DNS/domain history</option>
+                      <option value="haveibeenpwned">💧 HaveIBeenPwned — Breach lookups</option>
+                      <option value="censys">🔭 Censys — Internet asset scanning</option>
+                    </optgroup>
+                  </select>
+                </div>
+                <div class="form-group" style="margin:0">
+                  <label class="form-label">Tool Description</label>
+                  <div id="osint-tool-info" style="font-size:0.83rem;color:var(--text-muted);padding:10px 14px;background:rgba(255,255,255,0.03);border:1px solid var(--border-secondary);border-radius:8px;min-height:42px;line-height:1.6">
+                    Check if an IP has been reported for abuse (DDoS, spam, hacking). Free key: 1000 req/day.
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group" style="margin:0">
+                <label class="form-label">API Key <span class="text-muted" style="font-weight:400;font-size:0.75rem">(required for most tools — free tiers available)</span></label>
+                <div style="display:flex;gap:8px">
+                  <input type="password" class="form-input" id="osint-settings-key-input" placeholder="Paste your API key here..." style="flex:1" oninput="saveCurrentOsintKey(this.value)">
+                  <button class="btn btn-secondary" onclick="toggleCurrentOsintKeyVis()" title="Show/Hide Key">👁️</button>
+                  <button class="btn btn-primary" onclick="testOsintConnection()" id="osint-test-btn">🔌 Test</button>
+                </div>
+                <div id="osint-connection-status" class="text-sm" style="margin-top:8px;min-height:20px"></div>
+              </div>
+
+              <div style="display:flex;align-items:center;gap:12px">
+                <a id="osint-get-key-link" href="https://www.abuseipdb.com/api" target="_blank" class="btn btn-secondary" style="text-decoration:none">🔑 Get API Key</a>
+                <span class="text-sm text-muted">Keys auto-saved per tool — switch tool to manage each one individually.</span>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ===== REPORT MAKER PAGE ===== -->
+      <section class="page-section" id="page-reportmaker">
+        <div style="display:grid; grid-template-columns:300px 1fr; gap:var(--space-lg); height: calc(100vh - 160px)">
+
+          <!-- Left Panel: Config -->
+          <div style="display:flex;flex-direction:column;gap:var(--space-md);overflow-y:auto">
+            <div class="glass-card">
+              <div class="card-header">
+                <h3>📝 Report Config</h3>
+              </div>
+              <div class="card-body" style="display:flex;flex-direction:column;gap:var(--space-md)">
+                <div class="form-group" style="margin:0">
+                  <label class="form-label">Report Title</label>
+                  <input type="text" class="form-input" id="report-title" placeholder="Incident Report — 2026-03-01"
+                    value="SOC Incident Report">
+                </div>
+                <div class="form-group" style="margin:0">
+                  <label class="form-label">Incident ID</label>
+                  <input type="text" class="form-input" id="report-incident-id" placeholder="INC-2026-001">
+                </div>
+                <div class="form-group" style="margin:0">
+                  <label class="form-label">Analyst Name</label>
+                  <input type="text" class="form-input" id="report-analyst" placeholder="Your name" value="Dheena">
+                </div>
+                <div class="form-group" style="margin:0">
+                  <label class="form-label">Severity</label>
+                  <select class="form-select" id="report-severity">
+                    <option value="critical">🔴 Critical</option>
+                    <option value="high">🟠 High</option>
+                    <option value="medium" selected>🟡 Medium</option>
+                    <option value="low">🟢 Low</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin:0">
+                  <label class="form-label">Report Type</label>
+                  <select class="form-select" id="report-type">
+                    <option value="incident">Incident Report</option>
+                    <option value="executive">Executive Summary</option>
+                    <option value="forensic">Forensic Analysis</option>
+                    <option value="threat">Threat Intelligence Brief</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-card">
+              <div class="card-header">
+                <h3>📊 Data Sources</h3>
+              </div>
+              <div class="card-body" style="display:flex;flex-direction:column;gap:8px">
+                <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;cursor:pointer">
+                  <input type="checkbox" id="src-graph" checked> Include Incident Graph Entities
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;cursor:pointer">
+                  <input type="checkbox" id="src-usecases" checked> Include Active Use Cases
+                </label>
+                <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;cursor:pointer">
+                  <input type="checkbox" id="src-manual"> Include Manual Observations
+                </label>
+                <textarea class="form-input" id="report-observations" rows="4"
+                  placeholder="Add manual observations, IOCs, timeline notes..."
+                  style="resize:vertical;font-size:0.8rem"></textarea>
+              </div>
+            </div>
+
+            <button class="btn btn-primary w-full" onclick="generateAIReport()" style="padding:14px">
+              🤖 Generate AI Report
+            </button>
+            <button class="btn btn-secondary w-full" onclick="exportReportPDF()">
+              📄 Export PDF
+            </button>
+          </div>
+
+          <!-- Right Panel: Report Output -->
+          <div class="glass-card" style="display:flex;flex-direction:column;overflow:hidden">
+            <div class="card-header" style="flex-shrink:0">
+              <h3>📋 Report Output</h3>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-sm btn-secondary" onclick="copyReport()">📋 Copy</button>
+                <button class="btn btn-sm btn-secondary" onclick="clearReport()">🗑️ Clear</button>
+              </div>
+            </div>
+            <div id="report-output-wrapper" style="flex:1;overflow-y:auto;padding:var(--space-lg);position:relative">
+              <div id="report-generating-spinner"
+                style="display:none;position:absolute;inset:0;background:rgba(0,0,0,0.5);backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10;gap:16px;border-radius:inherit">
+                <div class="spinner"
+                  style="width:48px;height:48px;border:4px solid rgba(56,189,248,0.3);border-top-color:#38bdf8;border-radius:50%;animation:spin 0.8s linear infinite">
+                </div>
+                <p style="color:#38bdf8;font-weight:600">AI is generating your report...</p>
+              </div>
+              <div id="report-output"
+                style="white-space:pre-wrap;font-family:'Courier New',monospace;font-size:0.8rem;line-height:1.7;color:var(--text-secondary)">
+                <div style="text-align:center;padding:60px 20px;color:var(--text-muted)">
+                  <div style="font-size:3rem;margin-bottom:16px">📝</div>
+                  <h4 style="color:var(--text-secondary)">Configure & Generate</h4>
+                  <p style="font-size:0.85rem;max-width:400px;margin:8px auto">Set your report options on the left,
+                    then click <strong>Generate AI Report</strong>. The AI will pull all incident entity data, use
+                    cases, and observations to produce a professional SOC report.</p>
+                  <p style="font-size:0.75rem;margin-top:16px;color:var(--text-muted)">💡 Make sure to add your AI API
+                    key in <strong>Settings → AI Report Integration</strong></p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- ===== OSINT TOOLS PAGE ===== -->
+      <section class="page-section" id="page-osint">
+        <div style="display:grid;grid-template-columns:280px 1fr;gap:var(--space-lg);height:calc(100vh - 160px)">
+
+          <!-- Left: Tool List -->
+          <div style="display:flex;flex-direction:column;gap:8px;overflow-y:auto">
+            <div class="glass-card" style="padding:12px">
+              <div
+                style="font-size:0.7rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">
+                IP &amp; NETWORK</div>
+              <div class="osint-tool-btn active" onclick="selectOsintTool('abuseipdb',this)">🚨 AbuseIPDB</div>
+              <div class="osint-tool-btn" onclick="selectOsintTool('virustotal',this)">🦠 VirusTotal</div>
+              <div class="osint-tool-btn" onclick="selectOsintTool('shodan',this)">🌐 Shodan</div>
+              <div class="osint-tool-btn" onclick="selectOsintTool('greynoise',this)">⚡ GreyNoise</div>
+              <div class="osint-tool-btn" onclick="selectOsintTool('ipinfo',this)">📍 IPInfo</div>
+              <div
+                style="font-size:0.7rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin:12px 0 8px">
+                THREAT INTEL</div>
+              <div class="osint-tool-btn" onclick="selectOsintTool('otx',this)">🔴 OTX AlienVault</div>
+              <div class="osint-tool-btn" onclick="selectOsintTool('threatfox',this)">🦊 ThreatFox</div>
+              <div class="osint-tool-btn" onclick="selectOsintTool('urlhaus',this)">🔗 URLhaus</div>
+              <div class="osint-tool-btn" onclick="selectOsintTool('malwarebazaar',this)">🧬 MalwareBazaar</div>
+              <div
+                style="font-size:0.7rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin:12px 0 8px">
+                DOMAIN &amp; USER</div>
+              <div class="osint-tool-btn" onclick="selectOsintTool('securitytrails',this)">🏷️ SecurityTrails</div>
+              <div class="osint-tool-btn" onclick="selectOsintTool('haveibeenpwned',this)">💧 HaveIBeenPwned</div>
+              <div class="osint-tool-btn" onclick="selectOsintTool('censys',this)">🔭 Censys</div>
+            </div>
+          </div>
+
+          <!-- Right: Tool Panel -->
+          <div class="glass-card" style="display:flex;flex-direction:column;overflow:hidden">
+            <div class="card-header" style="flex-shrink:0">
+              <h3 id="osint-tool-title">🚨 AbuseIPDB</h3>
+              <a id="osint-tool-link" href="https://www.abuseipdb.com" target="_blank" class="btn btn-sm btn-secondary"
+                style="text-decoration:none">🔗 Open Site</a>
+            </div>
+            <div
+              style="padding:12px 16px;border-bottom:1px solid var(--border-secondary);flex-shrink:0;display:flex;flex-direction:column;gap:10px">
+              <div style="font-size:0.75rem;color:var(--text-muted)">💡 API keys are configured in <strong
+                  style="color:#38bdf8">Settings → OSINT API Keys</strong></div>
+              <div style="display:flex;gap:8px">
+                <input type="text" class="form-input" id="osint-query"
+                  placeholder="Enter IP, domain, URL, hash, email..." style="flex:1"
+                  onkeydown="if(event.key==='Enter') runOsintLookup()">
+                <button class="btn btn-primary" onclick="runOsintLookup()" id="osint-run-btn">🔍 Lookup</button>
+                <button class="btn btn-secondary" onclick="clearOsintResult()">🗑️</button>
+              </div>
+              <p id="osint-tool-desc" class="text-sm text-muted" style="margin:0"></p>
+            </div>
+            <div id="osint-result"
+              style="flex:1;overflow-y:auto;padding:16px;font-family:'Courier New',monospace;font-size:0.8rem;line-height:1.7;white-space:pre-wrap;color:var(--text-secondary)">
+              <div style="text-align:center;padding:60px 20px;color:var(--text-muted)">
+                <div style="font-size:3rem;margin-bottom:16px">🔎</div>
+                <h4 style="color:var(--text-secondary)">Select a Tool & Run Lookup</h4>
+                <p style="font-size:0.85rem">Enter your query (IP, domain, hash, email) and click Lookup to
+                  investigate.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ===== TIME ZONE PAGE ===== -->
+      <section class="page-section" id="page-timezone">
+        <div style="display:grid;grid-template-columns:1fr 320px;gap:var(--space-lg);height:calc(100vh - 160px)">
+          <!-- World Map -->
+          <div class="glass-card" style="display:flex;flex-direction:column;overflow:hidden">
+            <div class="card-header">
+              <h3>🌍 World Time Zone Map</h3>
+              <div id="tz-utc-clock"
+                style="font-family:'JetBrains Mono',monospace;font-size:1.1rem;color:#38bdf8;font-weight:700"></div>
+            </div>
+            <div style="flex:1;overflow:hidden;padding:16px;position:relative">
+                            <!-- Interactive D3 Timezone Map -->
+              <div id="d3-world-map" style="width:100%;height:100%;border-radius:8px;overflow:hidden;background:rgba(15,23,42,0.5);position:relative;">
+                <!-- D3 appends SVG here -->
+                <div id="map-tooltip" style="position:absolute;display:none;background:rgba(15,23,42,0.9);box-shadow:0 8px 32px rgba(0,0,0,0.5);border:1px solid rgba(255,255,255,0.1);padding:10px 14px;border-radius:8px;color:#fff;font-size:0.8rem;pointer-events:none;z-index:10;backdrop-filter:blur(8px);"></div>
+              </div>
+            </div>
+          </div>
+          <!-- Clock Panel -->
+          <div style="display:flex;flex-direction:column;gap:8px;overflow-y:auto">
+            <div class="glass-card" style="padding:12px">
+              <div
+                style="font-size:0.7rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px">
+                🔍 Filter</div>
+              <input class="form-input" id="tz-search" placeholder="Search city or timezone..."
+                oninput="filterTimezones(this.value)" style="font-size:0.8rem">
+            </div>
+            <div id="tz-clocks" style="display:flex;flex-direction:column;gap:6px;overflow-y:auto;flex:1"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== INVESTIGATION PAGE ===== -->
+      <section class="page-section" id="page-investigation">
+        <div style="display:grid;grid-template-columns:320px 1fr;gap:var(--space-lg);height:calc(100vh - 160px)">
+          <!-- Left: Setup -->
+          <div style="display:flex;flex-direction:column;gap:var(--space-md);overflow-y:auto">
+            <div class="glass-card">
+              <div class="card-header">
+                <h3>🔧 Investigation Setup</h3>
+              </div>
+              <div class="card-body" style="display:flex;flex-direction:column;gap:var(--space-md)">
+                <div class="form-group" style="margin:0">
+                  <label class="form-label">Incident ID</label>
+                  <input type="text" class="form-input" id="inv-incident-id" placeholder="INC-2026-001"
+                    oninput="updateInvestigationHeader()">
+                </div>
+                <div class="form-group" style="margin:0">
+                  <label class="form-label">Alert Type</label>
+                  <select class="form-select" id="inv-alert-type" onchange="loadInvestigationChecklist()">
+                    <option value="">Select alert type...</option>
+                    <option value="malware">🦠 Malware Detection</option>
+                    <option value="brute">🔑 Brute Force Attack</option>
+                    <option value="phishing">🎣 Phishing</option>
+                    <option value="exfil">📤 Data Exfiltration</option>
+                    <option value="lateral">↔️ Lateral Movement</option>
+                    <option value="privesc">⬆️ Privilege Escalation</option>
+                    <option value="c2">🕸️ C2 Communication</option>
+                    <option value="ransomware">💀 Ransomware</option>
+                    <option value="insider">👤 Insider Threat</option>
+                    <option value="dos">🚫 DoS/DDoS</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin:0">
+                  <label class="form-label">SIEM Source</label>
+                  <select class="form-select" id="inv-siem">
+                    <option value="splunk">Splunk</option>
+                    <option value="sentinel">Microsoft Sentinel</option>
+                    <option value="qradar">IBM QRadar</option>
+                    <option value="elastic">Elastic SIEM</option>
+                    <option value="sumo">Sumo Logic</option>
+                    <option value="logrhythm">LogRhythm</option>
+                    <option value="wazuh">Wazuh</option>
+                  </select>
+                </div>
+                <div class="form-group" style="margin:0">
+                  <label class="form-label">Analyst Name</label>
+                  <input type="text" class="form-input" id="inv-analyst" placeholder="Your name" value="Dheena">
+                </div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                  <button class="btn btn-primary" onclick="loadInvestigationChecklist()">🚀 Start</button>
+                  <button class="btn btn-secondary" onclick="resetInvestigation()">🔄 Reset</button>
+                </div>
+              </div>
+            </div>
+            <!-- Graph Summary -->
+            <div class="glass-card">
+              <div class="card-header">
+                <h3>📊 Graph Entities</h3>
+              </div>
+              <div id="inv-graph-summary" class="card-body"
+                style="font-size:0.8rem;color:var(--text-muted);padding:12px">
+                No entities in graph. Go to Incident Graph to add entities.
+              </div>
+            </div>
+            <!-- Verdict -->
+            <div class="glass-card" id="inv-verdict-panel" style="display:none">
+              <div class="card-body" style="text-align:center;padding:20px">
+                <div style="font-size:2.5rem;margin-bottom:8px" id="inv-verdict-icon">⚖️</div>
+                <h3 id="inv-verdict-text" style="margin-bottom:8px">Pending</h3>
+                <div style="display:flex;gap:8px;justify-content:center">
+                  <button class="btn btn-danger" onclick="setVerdict('tp')">🔴 True Positive</button>
+                  <button class="btn btn-secondary" onclick="setVerdict('fp')">🟢 False Positive</button>
+                </div>
+                <div id="inv-verdict-actions" style="margin-top:12px;display:none"></div>
+              </div>
+            </div>
+          </div>
+          <!-- Right: Checklist -->
+          <div class="glass-card" style="display:flex;flex-direction:column;overflow:hidden">
+            <div class="card-header" style="flex-shrink:0">
+              <div>
+                <h3 id="inv-checklist-title">📋 Investigation Checklist</h3>
+                <p class="text-sm text-muted" id="inv-checklist-subtitle" style="margin:0">Select alert type and click
+                  Start</p>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px">
+                <div style="text-align:right">
+                  <div style="font-size:0.7rem;color:var(--text-muted)">Progress</div>
+                  <div id="inv-progress-text" style="font-size:0.9rem;font-weight:700;color:#38bdf8">0/0</div>
+                </div>
+                <div style="width:100px;height:8px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden">
+                  <div id="inv-progress-bar"
+                    style="height:100%;width:0%;background:linear-gradient(90deg,#6366f1,#38bdf8);transition:width 0.3s ease;border-radius:4px">
+                  </div>
+                </div>
+                <button class="btn btn-sm btn-primary" onclick="exportInvestigationReport()"
+                  style="white-space:nowrap">📄 Export</button>
+              </div>
+            </div>
+            <div id="inv-checklist-body" style="flex:1;overflow-y:auto;padding:var(--space-lg)">
+              <div style="text-align:center;padding:80px 20px;color:var(--text-muted)">
+                <div style="font-size:3rem;margin-bottom:16px">🔍</div>
+                <h4 style="color:var(--text-secondary)">Select Alert Type &amp; Start</h4>
+                <p>The investigation checklist will guide you step-by-step through triage, analysis, containment, and
+                  verdict for True Positive or False Positive.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== ANALYTICS / BI PAGE ===== -->
+      <section class="page-section" id="page-analytics">
+        <div style="display:flex;flex-direction:column;gap:var(--space-lg);height:calc(100vh - 160px)">
+          <!-- Toolbar -->
+          <div class="glass-card" style="flex-shrink:0">
+            <div class="card-body" style="padding:12px 16px">
+              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+                <div>
+                  <input type="file" id="analytics-file-input" accept=".csv,.xlsx,.xls" style="display:none"
+                    onchange="loadAnalyticsFile(this)">
+                  <button class="btn btn-primary" onclick="document.getElementById('analytics-file-input').click()">📂
+                    Import CSV / Excel</button>
+                </div>
+                <select class="form-select" id="analytics-chart-type" style="width:160px"
+                  onchange="renderAnalyticsChart()">
+                  <option value="bar">📊 Bar Chart</option>
+                  <option value="line">📈 Line Chart</option>
+                  <option value="pie">🥧 Pie Chart</option>
+                  <option value="doughnut">🍩 Doughnut</option>
+                  <option value="scatter">✦ Scatter Plot</option>
+                  <option value="radar">🕸️ Radar</option>
+                </select>
+                <select class="form-select" id="analytics-x-col" style="width:140px" onchange="renderAnalyticsChart()">
+                  <option>X Axis / Label</option>
+                </select>
+                <select class="form-select" id="analytics-y-col" style="width:140px" onchange="renderAnalyticsChart()">
+                  <option>Y Axis / Value</option>
+                </select>
+                <select class="form-select" id="analytics-color-theme" style="width:130px"
+                  onchange="renderAnalyticsChart()">
+                  <option value="cyber">🔵 Cyber Blue</option>
+                  <option value="heat">🔴 Heat</option>
+                  <option value="nature">🟢 Nature</option>
+                  <option value="sunset">🟠 Sunset</option>
+                  <option value="mono">⚪ Mono</option>
+                </select>
+                <button class="btn btn-secondary" onclick="exportChartPNG()">🖼️ Export PNG</button>
+                <button class="btn btn-secondary" onclick="exportAnalyticsPDF()">📄 Export PDF</button>
+                <span id="analytics-file-label" class="text-sm text-muted" style="margin-left:8px">No file
+                  loaded</span>
+              </div>
+            </div>
+          </div>
+          <!-- Main Area -->
+          <div style="display:grid;grid-template-columns:1fr 280px;gap:var(--space-lg);flex:1;overflow:hidden">
+            <!-- Chart -->
+            <div class="glass-card" style="display:flex;flex-direction:column;overflow:hidden">
+              <div class="card-header" style="flex-shrink:0">
+                <h3 id="analytics-chart-title">📊 Chart Output</h3>
+                <div id="analytics-stats" style="font-size:0.8rem;color:var(--text-muted)"></div>
+              </div>
+              <div style="flex:1;padding:16px;position:relative;overflow:hidden">
+                <div id="analytics-empty" style="text-align:center;padding:80px 20px;color:var(--text-muted)">
+                  <div style="font-size:3rem;margin-bottom:16px">📊</div>
+                  <h4 style="color:var(--text-secondary)">Import a file to get started</h4>
+                  <p style="font-size:0.85rem">Supports .csv, .xlsx, .xls files. Auto-detects columns and suggests
+                    chart types.</p>
+                </div>
+                <canvas id="analytics-chart" style="display:none;max-height:100%;width:100%"></canvas>
+              </div>
+            </div>
+            <!-- Data Preview -->
+            <div class="glass-card" style="display:flex;flex-direction:column;overflow:hidden">
+              <div class="card-header" style="flex-shrink:0">
+                <h3>📋 Data Preview</h3>
+              </div>
+              <div id="analytics-data-preview" style="flex:1;overflow:auto;padding:8px;font-size:0.72rem">
+                <p class="text-muted" style="padding:12px">No data loaded.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+  </div>
+
+  </main>
+  </div>
+
+  <!-- ===== ALGORITHM MODAL ===== -->
+  <div class="modal-overlay" id="algo-modal">
+    <div class="modal" style="max-width: 960px;">
+      <div class="modal-header">
+        <h3 id="algo-modal-title">⚙️ New Algorithm</h3>
+        <button class="modal-close" onclick="closeAlgorithmModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="algo-edit-id">
+
+        <!-- Tabs -->
+        <div class="tabs">
+          <button class="tab active" onclick="switchAlgoTab(this, 'tab-general')">General</button>
+          <button class="tab" onclick="switchAlgoTab(this, 'tab-conditions')">Conditions</button>
+          <button class="tab" onclick="switchAlgoTab(this, 'tab-mitre-map')">MITRE ATT&CK</button>
+          <button class="tab" onclick="switchAlgoTab(this, 'tab-response')">Response Actions</button>
+          <button class="tab" onclick="switchAlgoTab(this, 'tab-json')">JSON Preview</button>
+        </div>
+
+        <!-- Tab: General -->
+        <div class="algo-tab active" id="tab-general">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Algorithm Name *</label>
+              <input type="text" class="form-input" id="algo-name" placeholder="e.g., Brute Force Detection">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Category *</label>
+              <select class="form-select" id="algo-category">
+                <option value="">Select category</option>
+                <option value="Malware">Malware</option>
+                <option value="Phishing">Phishing</option>
+                <option value="DDoS">DDoS</option>
+                <option value="Brute Force">Brute Force</option>
+                <option value="Insider Threat">Insider Threat</option>
+                <option value="Data Exfiltration">Data Exfiltration</option>
+                <option value="Ransomware">Ransomware</option>
+                <option value="Lateral Movement">Lateral Movement</option>
+                <option value="Privilege Escalation">Privilege Escalation</option>
+                <option value="C2 Communication">C2 Communication</option>
+                <option value="Web Attack">Web Attack</option>
+                <option value="Cloud Security">Cloud Security</option>
+                <option value="IAM">IAM</option>
+                <option value="Network Anomaly">Network Anomaly</option>
+                <option value="Endpoint">Endpoint</option>
+                <option value="Email Security">Email Security</option>
+                <option value="Custom">Custom</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea class="form-textarea" id="algo-description" placeholder="Describe what this algorithm detects..."
+              rows="3" style="font-family: 'Inter', sans-serif;"></textarea>
+          </div>
+
+          <div class="form-row-3">
+            <div class="form-group">
+              <label class="form-label">Severity</label>
+              <select class="form-select" id="algo-severity">
+                <option value="critical">🔴 Critical</option>
+                <option value="high">🟠 High</option>
+                <option value="medium" selected>🟡 Medium</option>
+                <option value="low">🟢 Low</option>
+                <option value="info">🔵 Info</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Time Window (min)</label>
+              <input type="number" class="form-input" id="algo-timewindow" value="5" min="1" max="1440">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Threshold</label>
+              <input type="number" class="form-input" id="algo-threshold" value="5" min="1" max="100000">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Data Source</label>
+              <select class="form-select" id="algo-datasource">
+                <option value="">Select data source</option>
+                <option value="SIEM">SIEM</option>
+                <option value="Firewall">Firewall</option>
+                <option value="EDR">EDR</option>
+                <option value="IAM">IAM / Active Directory</option>
+                <option value="Cloud">Cloud (AWS/Azure/GCP)</option>
+                <option value="Email">Email Gateway</option>
+                <option value="Network">Network Traffic</option>
+                <option value="DNS">DNS Logs</option>
+                <option value="Proxy">Web Proxy</option>
+                <option value="DLP">DLP</option>
+                <option value="Custom">Custom</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Priority Score (1-100)</label>
+              <input type="number" class="form-input" id="algo-priority" value="50" min="1" max="100">
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab: Conditions -->
+        <div class="algo-tab" id="tab-conditions" style="display:none">
+          <p class="text-sm text-muted mb-lg">Define detection conditions. Use AND/OR logic to combine rules. Each
+            condition checks a log field against a value.</p>
+          <div class="rule-builder" id="rule-builder">
+            <div class="rule-group" id="rule-group-main">
+              <div class="rule-group-header">
+                <span class="text-sm" style="font-weight:600; color: var(--text-secondary);">Match</span>
+                <div class="logic-toggle" id="main-logic-toggle">
+                  <button class="active" onclick="setLogic(this, 'AND')">AND</button>
+                  <button onclick="setLogic(this, 'OR')">OR</button>
+                </div>
+                <span class="text-sm" style="color: var(--text-muted);">of the following conditions:</span>
+              </div>
+              <div id="conditions-container">
+                <!-- Conditions added dynamically -->
+              </div>
+              <button class="add-condition-btn" onclick="addCondition()">➕ Add Condition</button>
+              <button class="add-condition-btn" onclick="addConditionGroup()" style="margin-left: 8px;">📁 Add
+                Group</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab: MITRE ATT&CK -->
+        <div class="algo-tab" id="tab-mitre-map" style="display:none">
+          <p class="text-sm text-muted mb-lg">Map this algorithm to MITRE ATT&CK tactics and techniques.</p>
+          <div class="form-group">
+            <label class="form-label">Tactic</label>
+            <select class="form-select" id="algo-mitre-tactic">
+              <option value="">Select tactic</option>
+              <option value="TA0001">TA0001 — Initial Access</option>
+              <option value="TA0002">TA0002 — Execution</option>
+              <option value="TA0003">TA0003 — Persistence</option>
+              <option value="TA0004">TA0004 — Privilege Escalation</option>
+              <option value="TA0005">TA0005 — Defense Evasion</option>
+              <option value="TA0006">TA0006 — Credential Access</option>
+              <option value="TA0007">TA0007 — Discovery</option>
+              <option value="TA0008">TA0008 — Lateral Movement</option>
+              <option value="TA0009">TA0009 — Collection</option>
+              <option value="TA0010">TA0010 — Exfiltration</option>
+              <option value="TA0011">TA0011 — Command & Control</option>
+              <option value="TA0040">TA0040 — Impact</option>
+              <option value="TA0042">TA0042 — Resource Development</option>
+              <option value="TA0043">TA0043 — Reconnaissance</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Technique ID</label>
+            <input type="text" class="form-input" id="algo-mitre-technique" placeholder="e.g., T1110.001">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Technique Name</label>
+            <input type="text" class="form-input" id="algo-mitre-technique-name" placeholder="e.g., Password Guessing">
+          </div>
+        </div>
+
+        <!-- Tab: Response Actions -->
+        <div class="algo-tab" id="tab-response" style="display:none">
+          <p class="text-sm text-muted mb-lg">Configure automated response actions when this algorithm triggers.</p>
+          <div class="response-actions-list">
+            <div class="response-action-item">
+              <span class="action-icon">🔔</span>
+              <div>
+                <label>Create Alert</label>
+                <div class="action-desc">Generate a security alert in the SOC dashboard</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" class="response-toggle" data-action="create_alert" checked>
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="response-action-item">
+              <span class="action-icon">📧</span>
+              <div>
+                <label>Send Email Notification</label>
+                <div class="action-desc">Notify the SOC team via email</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" class="response-toggle" data-action="email_notify">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="response-action-item">
+              <span class="action-icon">🚫</span>
+              <div>
+                <label>Block Source IP</label>
+                <div class="action-desc">Add source IP to firewall block list</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" class="response-toggle" data-action="block_ip">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="response-action-item">
+              <span class="action-icon">🔒</span>
+              <div>
+                <label>Isolate Endpoint</label>
+                <div class="action-desc">Quarantine the affected endpoint via EDR</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" class="response-toggle" data-action="isolate_endpoint">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="response-action-item">
+              <span class="action-icon">👤</span>
+              <div>
+                <label>Disable User Account</label>
+                <div class="action-desc">Disable the compromised account in Active Directory</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" class="response-toggle" data-action="disable_account">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="response-action-item">
+              <span class="action-icon">🎫</span>
+              <div>
+                <label>Create Ticket</label>
+                <div class="action-desc">Auto-create incident ticket in ITSM/SOAR</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" class="response-toggle" data-action="create_ticket">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="response-action-item">
+              <span class="action-icon">⬆️</span>
+              <div>
+                <label>Escalate to L2/L3</label>
+                <div class="action-desc">Auto-escalate to senior analyst tier</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" class="response-toggle" data-action="escalate">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+            <div class="response-action-item">
+              <span class="action-icon">📸</span>
+              <div>
+                <label>Capture Forensics</label>
+                <div class="action-desc">Trigger memory dump / network capture</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" class="response-toggle" data-action="forensics">
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-group mt-lg">
+            <label class="form-label">Escalation Notes</label>
+            <textarea class="form-textarea" id="algo-escalation-notes"
+              placeholder="Add escalation notes, runbook reference, or SOP link..." rows="3"
+              style="font-family: 'Inter', sans-serif;"></textarea>
+          </div>
+        </div>
+
+        <!-- Tab: JSON Preview -->
+        <div class="algo-tab" id="tab-json" style="display:none">
+          <p class="text-sm text-muted mb-md">Real-time JSON preview of your algorithm configuration:</p>
+          <div class="flex gap-sm mb-md">
+            <button class="btn btn-sm btn-secondary" onclick="copyAlgoJSON()">📋 Copy JSON</button>
+            <button class="btn btn-sm btn-secondary" onclick="downloadAlgoJSON()">📥 Download JSON</button>
+          </div>
+          <pre class="code-block" id="algo-json-preview">{}</pre>
+        </div>
+
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeAlgorithmModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveAlgorithm()">💾 Save Algorithm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== DATA SOURCE MODAL ===== -->
+  <div class="modal-overlay" id="datasource-modal">
+    <div class="modal" style="max-width: 600px;">
+      <div class="modal-header">
+        <h3>🔌 Add Data Source</h3>
+        <button class="modal-close" onclick="closeDataSourceModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Source Type</label>
+          <select class="form-select" id="ds-type" onchange="updateDSFields()">
+            <option value="SIEM">SIEM</option>
+            <option value="Firewall">Firewall</option>
+            <option value="EDR">EDR / Endpoint</option>
+            <option value="IAM">IAM / Active Directory</option>
+            <option value="Cloud">Cloud (AWS/Azure/GCP)</option>
+            <option value="Email">Email Gateway</option>
+            <option value="Network">Network Traffic</option>
+            <option value="DNS">DNS</option>
+            <option value="Proxy">Web Proxy</option>
+            <option value="DLP">DLP</option>
+            <option value="Custom">Custom</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Display Name</label>
+          <input type="text" class="form-input" id="ds-name" placeholder="e.g., Palo Alto Firewall">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Available Fields (comma-separated)</label>
+          <textarea class="form-textarea" id="ds-fields"
+            placeholder="src_ip, dst_ip, src_port, dst_port, action, timestamp" rows="3"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Description</label>
+          <input type="text" class="form-input" id="ds-description" placeholder="Optional description">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeDataSourceModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="saveDataSource()">💾 Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ALGORITHM DETAIL MODAL ===== -->
+  <div class="modal-overlay" id="algo-detail-modal">
+    <div class="modal" style="max-width: 700px;">
+      <div class="modal-header">
+        <h3 id="detail-modal-title">Algorithm Details</h3>
+        <button class="modal-close" onclick="closeDetailModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <pre class="code-block" id="detail-json-view" style="max-height: 600px;"></pre>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="copyDetailJSON()">📋 Copy JSON</button>
+        <button class="btn btn-ghost" onclick="closeDetailModal()">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== GRAPH INSERT MODAL ===== -->
+  <div class="modal-overlay" id="graph-insert-modal">
+    <div class="modal" style="max-width: 500px;">
+      <div class="modal-header">
+        <h3>📌 Select & Insert Node</h3>
+        <button class="modal-close" onclick="closeGraphInsertModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-sm text-muted mb-lg">Choose a node type to insert between existing connections.</p>
+        <div class="form-group">
+          <label class="form-label">Node Type</label>
+          <select class="form-select" id="insert-node-type">
+            <option value="source">📥 Log Source</option>
+            <option value="condition">⚡ Condition</option>
+            <option value="action">🎯 Action</option>
+            <option value="enrichment">🔍 Enrichment</option>
+            <option value="notification">🔔 Notification</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Node Label</label>
+          <input type="text" class="form-input" id="insert-node-label" placeholder="e.g., Firewall Log Filter">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Insert After Node</label>
+          <select class="form-select" id="insert-after-node">
+            <option value="">— Beginning of flow —</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeGraphInsertModal()">Cancel</button>
+        <button class="btn btn-primary" onclick="confirmInsertNode()">📌 Insert Node</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== GRAPH REMOVE MODAL ===== -->
+  <div class="modal-overlay" id="graph-remove-modal">
+    <div class="modal" style="max-width: 500px;">
+      <div class="modal-header">
+        <h3>🗑️ Select & Remove Node</h3>
+        <button class="modal-close" onclick="closeGraphRemoveModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-sm text-muted mb-lg">Select a node to remove from the graph. Connected nodes will be re-linked
+          automatically.</p>
+        <div class="form-group">
+          <label class="form-label">Select Node to Remove</label>
+          <select class="form-select" id="remove-node-select">
+            <option value="">— Select a node —</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeGraphRemoveModal()">Cancel</button>
+        <button class="btn btn-danger" onclick="confirmRemoveNode()">🗑️ Remove Node</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TOAST CONTAINER ===== -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="app.js"></script>
+</body>
+
+</html>
